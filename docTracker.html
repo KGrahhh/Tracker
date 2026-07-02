@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MISD Document Tracking Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f1f3f6;
+    --panel:#ffffff;
+    --ink:#1b2430;
+    --ink-soft:#66707d;
+    --ink-faint:#98a1ac;
+    --border:#e1e5ea;
+    --navy:#1e3a5f;
+    --navy-ink:#12233a;
+    --navy-tint:#e8eef5;
+    --danger:#c0392b;
+    --c0-bg:#fbeadb; --c0-line:#e6a862;   /* 1st outgoing - amber */
+    --c1-bg:#e3f3e8; --c1-line:#6fbf8b;   /* 2nd outgoing - green */
+    --c2-bg:#e4edf9; --c2-line:#6f9fd8;   /* 3rd outgoing - blue */
+    --c3-bg:#fbe6ef; --c3-line:#dd8fae;   /* 4th outgoing - pink */
+    --sans:'Inter',system-ui,-apple-system,Segoe UI,sans-serif;
+    --mono:'JetBrains Mono',SFMono-Regular,Consolas,monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:var(--sans);
+    color:var(--ink);
+    background:var(--bg);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1400px;margin:0 auto;padding:22px 20px 60px;}
+
+  /* ---------- Header ---------- */
+  .app-header{
+    display:flex;align-items:flex-end;justify-content:space-between;
+    gap:16px;flex-wrap:wrap;margin-bottom:16px;
+  }
+  .app-title{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
+  .app-title h1{
+    font-size:19px;margin:0;font-weight:700;letter-spacing:-0.01em;color:var(--navy-ink);
+  }
+  .app-title .stamp-mark{
+    font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.08em;
+    color:var(--navy);background:var(--navy-tint);border:1px solid #cfe0f0;
+    padding:2px 7px;border-radius:4px;text-transform:uppercase;
+  }
+  .save-status{font-size:11px;color:var(--ink-faint);font-family:var(--mono);min-width:70px;text-align:right;}
+
+  /* ---------- Toolbar ---------- */
+  .toolbar{
+    display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+    background:var(--panel);border:1px solid var(--border);border-radius:10px;
+    padding:10px;margin-bottom:18px;
+  }
+  .toolbar input[type="search"]{
+    flex:1;min-width:180px;border:1px solid var(--border);border-radius:7px;
+    padding:8px 10px;font-size:13px;font-family:var(--sans);background:#fafbfc;
+  }
+  .toolbar input[type="search"]:focus{outline:2px solid var(--navy);outline-offset:1px;}
+  .btn{
+    border:1px solid var(--border);background:#fff;color:var(--ink);
+    padding:8px 13px;border-radius:7px;font-size:13px;font-weight:600;
+    cursor:pointer;font-family:var(--sans);white-space:nowrap;
+    transition:background .12s ease, border-color .12s ease;
+  }
+  .btn:hover{background:#f5f6f8;}
+  .btn:focus-visible{outline:2px solid var(--navy);outline-offset:1px;}
+  .btn.primary{background:var(--navy);border-color:var(--navy);color:#fff;}
+  .btn.primary:hover{background:var(--navy-ink);}
+  .btn.ghost{background:transparent;}
+  .btn.small{padding:5px 9px;font-size:12px;}
+
+  /* ---------- Departments popover ---------- */
+  .dept-pop-anchor{position:relative;}
+  .dept-pop{
+    position:absolute;top:calc(100% + 6px);left:0;z-index:20;
+    background:#fff;border:1px solid var(--border);border-radius:9px;
+    box-shadow:0 8px 24px rgba(20,30,45,.14);padding:12px;width:260px;
+    display:none;
+  }
+  .dept-pop.open{display:block;}
+  .dept-pop h4{margin:0 0 8px;font-size:12px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em;}
+  .dept-chip-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+  .dept-chip{
+    display:inline-flex;align-items:center;gap:5px;background:var(--navy-tint);
+    color:var(--navy-ink);border-radius:20px;padding:3px 6px 3px 10px;font-size:12px;font-weight:600;
+  }
+  .dept-chip button{
+    border:none;background:transparent;color:var(--navy-ink);cursor:pointer;
+    font-size:13px;line-height:1;opacity:.55;padding:2px 4px;
+  }
+  .dept-chip button:hover{opacity:1;}
+  .dept-add-row{display:flex;gap:6px;}
+  .dept-add-row input{
+    flex:1;border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-size:12px;
+  }
+
+  /* ---------- Empty state ---------- */
+  .empty-state{
+    background:var(--panel);border:1px dashed var(--border);border-radius:12px;
+    padding:44px 20px;text-align:center;color:var(--ink-soft);
+  }
+  .empty-state strong{display:block;color:var(--ink);font-size:15px;margin-bottom:4px;}
+
+  /* ---------- Entry card ---------- */
+  .entry-card{
+    background:var(--panel);border:1px solid var(--border);border-radius:12px;
+    padding:16px;margin-bottom:14px;
+  }
+  .entry-head{
+    display:grid;
+    grid-template-columns:auto auto auto 1fr auto;
+    gap:14px;align-items:end;margin-bottom:14px;
+  }
+  .field{display:flex;flex-direction:column;gap:4px;min-width:120px;}
+  .field.grow{min-width:220px;}
+  .field label{
+    font-size:10px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.05em;
+  }
+  .misd-badge{
+    font-family:var(--mono);font-weight:700;font-size:13px;color:var(--navy-ink);
+    background:var(--navy-tint);border:1px solid #cfe0f0;border-radius:7px;
+    padding:7px 10px;white-space:nowrap;letter-spacing:.01em;
+  }
+  .misd-badge-input{
+    font-family:var(--mono);font-weight:700;font-size:13px;color:var(--navy-ink);
+    background:var(--navy-tint);border:1px solid #cfe0f0;border-radius:7px;
+    padding:7px 10px;letter-spacing:.01em;width:150px;
+  }
+  .misd-badge-input:focus{outline:2px solid var(--navy);outline-offset:0;}
+  .stamp{
+    font-family:var(--mono);font-size:12px;color:var(--ink-soft);
+    background:#f4f5f7;border:1px solid var(--border);border-radius:6px;
+    padding:7px 9px;white-space:nowrap;display:flex;align-items:center;gap:6px;
+  }
+  .stamp .restamp{
+    border:none;background:transparent;cursor:pointer;color:var(--ink-faint);
+    font-size:12px;padding:0;line-height:1;
+  }
+  .stamp .restamp:hover{color:var(--navy);}
+  select, textarea, input[type="text"]{
+    border:1px solid var(--border);border-radius:6px;padding:7px 9px;
+    font-size:13px;font-family:var(--sans);background:#fff;color:var(--ink);width:100%;
+  }
+  select:focus, textarea:focus, input:focus{outline:2px solid var(--navy);outline-offset:0;}
+  textarea{resize:vertical;min-height:36px;line-height:1.35;}
+  .icon-btn{
+    border:none;background:transparent;color:var(--ink-faint);cursor:pointer;
+    font-size:15px;padding:4px 6px;border-radius:6px;line-height:1;
+  }
+  .icon-btn:hover{color:var(--danger);background:#fbeceb;}
+  .icon-btn.small{font-size:12px;padding:2px 5px;}
+
+  /* ---------- Rounds ---------- */
+  .rounds-row{
+    display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;
+  }
+  .round-panel{
+    min-width:190px;max-width:190px;flex:0 0 auto;border-radius:9px;padding:10px;
+    display:flex;flex-direction:column;gap:7px;position:relative;border:1px solid transparent;
+  }
+  .round-panel.c0{background:var(--c0-bg);border-color:var(--c0-line);}
+  .round-panel.c1{background:var(--c1-bg);border-color:var(--c1-line);}
+  .round-panel.c2{background:var(--c2-bg);border-color:var(--c2-line);}
+  .round-panel.c3{background:var(--c3-bg);border-color:var(--c3-line);}
+  .round-title{
+    font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;
+    color:var(--ink);opacity:.72;display:flex;align-items:center;justify-content:space-between;
+  }
+  .round-panel .field label{opacity:.65;}
+  .round-panel select, .round-panel input, .round-panel .stamp{
+    background:rgba(255,255,255,.72);
+  }
+  .add-round-btn{
+    flex:0 0 auto;min-width:150px;border:1.5px dashed #c3cad3;background:transparent;
+    border-radius:9px;color:var(--ink-soft);font-size:12.5px;font-weight:600;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;
+    padding:10px;align-self:stretch;
+  }
+  .add-round-btn:hover{border-color:var(--navy);color:var(--navy);background:var(--navy-tint);}
+
+  @media (max-width:760px){
+    .entry-head{grid-template-columns:1fr 1fr;}
+    .field.grow{grid-column:1 / -1;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="app-header">
+    <div class="app-title">
+      <h1>MISD Document Tracking Log</h1>
+      <span class="stamp-mark">Incoming &amp; Outgoing</span>
+    </div>
+    <div class="save-status" id="saveStatus">Loading…</div>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn primary" id="newEntryBtn">+ New Incoming Document</button>
+    <div class="dept-pop-anchor">
+      <button class="btn ghost" id="deptToggleBtn">Departments ▾</button>
+      <div class="dept-pop" id="deptPop">
+        <h4>Department list</h4>
+        <div class="dept-chip-list" id="deptChipList"></div>
+        <div class="dept-add-row">
+          <input type="text" id="newDeptInput" placeholder="Add department…">
+          <button class="btn small primary" id="addDeptBtn">Add</button>
+        </div>
+      </div>
+    </div>
+    <input type="search" id="searchInput" placeholder="Search by MISD no., subject, or department…">
+    <button class="btn ghost small" id="exportBtn">Export backup</button>
+    <button class="btn ghost small" id="importBtn">Import backup</button>
+    <input type="file" id="importFile" accept="application/json" style="display:none;">
+  </div>
+
+  <div id="entriesContainer"></div>
+  <div class="empty-state" id="emptyState" style="display:none;">
+    <strong>No documents logged yet</strong>
+    Click "+ New Incoming Document" above to log your first entry.
+  </div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var STORAGE_KEY = "misd-tracker-state-v1";
+  var state = null;
+  var saveTimer = null;
+
+  var DEFAULT_DEPTS = ["MISD","FD","HRD","NBVU","AD","OPCEO","DICT","CIAC"];
+
+  function defaultState(){
+    return { entries: [], departments: DEFAULT_DEPTS.slice(), seqMap: {} };
+  }
+
+  function uid(){
+    return Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+  }
+
+  function nowStamp(){
+    var d = new Date();
+    try{
+      return d.toLocaleString(undefined, {
+        year:'numeric', month:'short', day:'2-digit', hour:'2-digit', minute:'2-digit'
+      });
+    }catch(e){
+      return d.toLocaleString();
+    }
+  }
+
+  function nextMisdNo(){
+    var d = new Date();
+    var yy = String(d.getFullYear()).slice(-2);
+    var mm = String(d.getMonth()+1).padStart(2,'0');
+    var key = yy + "-" + mm;
+    state.seqMap[key] = (state.seqMap[key] || 0) + 1;
+    var seq = String(state.seqMap[key]).padStart(3,'0');
+    return "MISD " + key + "-" + seq;
+  }
+
+  function ordinal(n){
+    var s = ["th","st","nd","rd"], v = n % 100;
+    return n + (s[(v-20)%10] || s[v] || s[0]);
+  }
+
+  function escapeHtml(str){
+    return String(str == null ? "" : str)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+
+  /* ---------------- persistence ---------------- */
+
+  function setSaveStatus(text){
+    var el = document.getElementById("saveStatus");
+    if(el) el.textContent = text;
+  }
+
+  function scheduleSave(){
+    setSaveStatus("Saving…");
+    if(saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(doSave, 350);
+  }
+
+  function doSave(){
+    if(!window.storage){ setSaveStatus("Not persisted"); return; }
+    window.storage.set(STORAGE_KEY, JSON.stringify(state), false)
+      .then(function(res){
+        setSaveStatus(res ? "Saved" : "Save failed");
+      })
+      .catch(function(){ setSaveStatus("Save failed"); });
+  }
+
+  function loadState(){
+    if(!window.storage){
+      state = defaultState();
+      setSaveStatus("Not persisted");
+      renderAll();
+      return;
+    }
+    window.storage.get(STORAGE_KEY)
+      .then(function(res){
+        if(res && res.value){
+          try{ state = JSON.parse(res.value); }
+          catch(e){ state = defaultState(); }
+        } else {
+          state = defaultState();
+        }
+        if(!state.departments || !state.departments.length) state.departments = DEFAULT_DEPTS.slice();
+        if(!state.seqMap) state.seqMap = {};
+        if(!state.entries) state.entries = [];
+        setSaveStatus("Saved");
+        renderAll();
+      })
+      .catch(function(){
+        state = defaultState();
+        setSaveStatus("Saved");
+        renderAll();
+      });
+  }
+
+  /* ---------------- data ops ---------------- */
+
+  function createEntry(){
+    var entry = {
+      id: uid(),
+      misdNo: nextMisdNo(),
+      dateTimeIn: nowStamp(),
+      fromDept: "",
+      subject: "",
+      rounds: [ makeInitialRound() ]
+    };
+    state.entries.unshift(entry);
+    scheduleSave();
+    return entry;
+  }
+
+  function makeInitialRound(){
+    return { id: uid(), kind:"initial", dept:"", dateTimeOut:"", receivedBy:"", pdfLink:"" };
+  }
+
+  function makeFollowRound(entry){
+    var n = entry.rounds.length + 1;
+    var prevDept = entry.rounds[entry.rounds.length-1].dept || "";
+    return {
+      id: uid(), kind:"follow", n:n,
+      from: prevDept, dateTimeIn: nowStamp(), updates:"",
+      dept:"", dateTimeOut:"", receivedBy:"", pdfLink:""
+    };
+  }
+
+  function findEntry(entryId){
+    for(var i=0;i<state.entries.length;i++){
+      if(state.entries[i].id === entryId) return state.entries[i];
+    }
+    return null;
+  }
+  function findRound(entry, roundId){
+    for(var i=0;i<entry.rounds.length;i++){
+      if(entry.rounds[i].id === roundId) return entry.rounds[i];
+    }
+    return null;
+  }
+
+  /* ---------------- rendering ---------------- */
+
+  function deptOptionsHtml(selected){
+    var html = '<option value=""' + (!selected ? ' selected' : '') + '>Select dept…</option>';
+    state.departments.forEach(function(d){
+      html += '<option value="'+escapeHtml(d)+'"'+(d===selected?' selected':'')+'>'+escapeHtml(d)+'</option>';
+    });
+    if(selected && state.departments.indexOf(selected) === -1){
+      html += '<option value="'+escapeHtml(selected)+'" selected>'+escapeHtml(selected)+'</option>';
+    }
+    return html;
+  }
+
+  function roundColorClass(idx){
+    return "c" + (idx % 4);
+  }
+
+  function roundPanelHtml(entry, round, idx){
+    var colorClass = roundColorClass(idx);
+    var isOut = !!(round.dept && round.dateTimeOut);
+    if(round.kind === "initial"){
+      return (
+        '<div class="round-panel '+colorClass+'" data-round-id="'+round.id+'" data-entry-id="'+entry.id+'">'+
+          '<div class="round-title">'+(isOut ? "Outgoing" : "Incoming")+
+          '</div>'+
+          '<div class="field"><label>Dept</label>'+
+            '<select data-role="dept">'+deptOptionsHtml(round.dept)+'</select>'+
+          '</div>'+
+          '<div class="field"><label>Date &amp; time out</label>'+
+            '<div class="stamp"><span data-field="dateTimeOut">'+escapeHtml(round.dateTimeOut || '—')+'</span>'+
+            (round.dateTimeOut ? '<button class="restamp" data-action="restamp" title="Update to now">↻</button>' : '')+
+            '</div>'+
+          '</div>'+
+          '<div class="field"><label>Received by</label>'+
+            '<input type="text" data-role="receivedBy" value="'+escapeHtml(round.receivedBy)+'" placeholder="Name">'+
+          '</div>'+
+          '<div class="field"><label>PDF link</label>'+
+            '<input type="text" data-role="pdfLink" value="'+escapeHtml(round.pdfLink)+'" placeholder="Paste link">'+
+          '</div>'+
+        '</div>'
+      );
+    }
+    // follow-up round
+    return (
+      '<div class="round-panel '+colorClass+'" data-round-id="'+round.id+'" data-entry-id="'+entry.id+'">'+
+        '<div class="round-title">'+ordinal(round.n)+' Outgoing'+
+          '<button class="icon-btn small" data-action="delete-round" title="Remove this round">✕</button>'+
+        '</div>'+
+        '<div class="field"><label>From</label>'+
+          '<select data-role="from">'+deptOptionsHtml(round.from)+'</select>'+
+        '</div>'+
+        '<div class="field"><label>Date &amp; time in</label>'+
+          '<div class="stamp">'+escapeHtml(round.dateTimeIn)+'</div>'+
+        '</div>'+
+        '<div class="field"><label>Updates</label>'+
+          '<input type="text" data-role="updates" value="'+escapeHtml(round.updates)+'" placeholder="What changed">'+
+        '</div>'+
+        '<div class="field"><label>Dept</label>'+
+          '<select data-role="dept">'+deptOptionsHtml(round.dept)+'</select>'+
+        '</div>'+
+        '<div class="field"><label>Date &amp; time out</label>'+
+          '<div class="stamp"><span data-field="dateTimeOut">'+escapeHtml(round.dateTimeOut || '—')+'</span>'+
+          (round.dateTimeOut ? '<button class="restamp" data-action="restamp" title="Update to now">↻</button>' : '')+
+          '</div>'+
+        '</div>'+
+        '<div class="field"><label>Received by</label>'+
+          '<input type="text" data-role="receivedBy" value="'+escapeHtml(round.receivedBy)+'" placeholder="Name">'+
+        '</div>'+
+        '<div class="field"><label>PDF link</label>'+
+          '<input type="text" data-role="pdfLink" value="'+escapeHtml(round.pdfLink)+'" placeholder="Paste link">'+
+        '</div>'+
+      '</div>'
+    );
+  }
+
+  function entryCardHtml(entry){
+    var roundsHtml = entry.rounds.map(function(r, idx){ return roundPanelHtml(entry, r, idx); }).join('');
+    return (
+      '<div class="entry-card" data-entry-id="'+entry.id+'">'+
+        '<div class="entry-head">'+
+          '<div class="field"><label>MISD no.</label><input type="text" class="misd-badge-input" data-role="misdNo" value="'+escapeHtml(entry.misdNo)+'"></div>'+
+          '<div class="field"><label>Date &amp; time in</label><div class="stamp">'+escapeHtml(entry.dateTimeIn)+'</div></div>'+
+          '<div class="field"><label>From (dept)</label>'+
+            '<select data-role="fromDept">'+deptOptionsHtml(entry.fromDept)+'</select>'+
+          '</div>'+
+          '<div class="field grow"><label>Subject</label>'+
+            '<textarea data-role="subject" placeholder="Enter subject / description…" rows="1">'+escapeHtml(entry.subject)+'</textarea>'+
+          '</div>'+
+          '<button class="icon-btn" data-action="delete-entry" title="Delete this entry">✕</button>'+
+        '</div>'+
+        '<div class="rounds-row" data-rounds-container>'+
+          roundsHtml+
+          '<button class="add-round-btn" data-action="add-round">+ Add outgoing round</button>'+
+        '</div>'+
+      '</div>'
+    );
+  }
+
+  function renderAll(){
+    renderDeptChips();
+    var container = document.getElementById("entriesContainer");
+    var empty = document.getElementById("emptyState");
+    var filtered = applyFilter(state.entries);
+    if(!filtered.length){
+      container.innerHTML = "";
+      empty.style.display = "block";
+      empty.querySelector("strong").textContent = state.entries.length ? "No matches" : "No documents logged yet";
+    } else {
+      empty.style.display = "none";
+      container.innerHTML = filtered.map(entryCardHtml).join('');
+    }
+  }
+
+  function applyFilter(entries){
+    var q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+    if(!q) return entries;
+    return entries.filter(function(e){
+      var hay = [e.misdNo, e.subject, e.fromDept].join(' ').toLowerCase();
+      e.rounds.forEach(function(r){
+        hay += ' ' + (r.dept||'') + ' ' + (r.receivedBy||'') + ' ' + (r.updates||'');
+      });
+      return hay.toLowerCase().indexOf(q) !== -1;
+    });
+  }
+
+  function renderDeptChips(){
+    var list = document.getElementById("deptChipList");
+    list.innerHTML = state.departments.map(function(d){
+      return '<span class="dept-chip">'+escapeHtml(d)+
+        '<button data-dept="'+escapeHtml(d)+'" title="Remove">×</button></span>';
+    }).join('');
+  }
+
+  /* ---------------- events ---------------- */
+
+  document.getElementById("newEntryBtn").addEventListener("click", function(){
+    createEntry();
+    renderAll();
+    document.getElementById("searchInput").value = "";
+  });
+
+  document.getElementById("searchInput").addEventListener("input", function(){
+    renderAll();
+  });
+
+  var deptToggleBtn = document.getElementById("deptToggleBtn");
+  var deptPop = document.getElementById("deptPop");
+  deptToggleBtn.addEventListener("click", function(e){
+    e.stopPropagation();
+    deptPop.classList.toggle("open");
+  });
+  document.addEventListener("click", function(e){
+    if(!deptPop.contains(e.target) && e.target !== deptToggleBtn){
+      deptPop.classList.remove("open");
+    }
+  });
+
+  document.getElementById("addDeptBtn").addEventListener("click", function(){
+    var input = document.getElementById("newDeptInput");
+    var v = input.value.trim();
+    if(!v) return;
+    if(state.departments.indexOf(v) === -1){
+      state.departments.push(v);
+      scheduleSave();
+      renderAll();
+    }
+    input.value = "";
+  });
+  document.getElementById("newDeptInput").addEventListener("keydown", function(e){
+    if(e.key === "Enter"){ document.getElementById("addDeptBtn").click(); }
+  });
+  document.getElementById("deptChipList").addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-dept]");
+    if(!btn) return;
+    var dept = btn.getAttribute("data-dept");
+    state.departments = state.departments.filter(function(d){ return d !== dept; });
+    scheduleSave();
+    renderAll();
+  });
+
+  document.getElementById("exportBtn").addEventListener("click", function(){
+    var blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    var stamp = new Date().toISOString().slice(0,10);
+    a.href = url;
+    a.download = "misd-tracker-backup-" + stamp + ".json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById("importBtn").addEventListener("click", function(){
+    document.getElementById("importFile").click();
+  });
+  document.getElementById("importFile").addEventListener("change", function(e){
+    var file = e.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(evt){
+      try{
+        var parsed = JSON.parse(evt.target.result);
+        if(parsed && Array.isArray(parsed.entries)){
+          state = parsed;
+          if(!state.departments) state.departments = DEFAULT_DEPTS.slice();
+          if(!state.seqMap) state.seqMap = {};
+          scheduleSave();
+          renderAll();
+        } else {
+          alert("This file doesn't look like a valid backup.");
+        }
+      }catch(err){
+        alert("Couldn't read that file. Make sure it's a backup exported from this tool.");
+      }
+      e.target.value = "";
+    };
+    reader.readAsText(file);
+  });
+
+  // delegated events on the entries container
+  var entriesContainer = document.getElementById("entriesContainer");
+
+  entriesContainer.addEventListener("click", function(e){
+    var addRoundBtn = e.target.closest('[data-action="add-round"]');
+    if(addRoundBtn){
+      var card = addRoundBtn.closest(".entry-card");
+      var entry = findEntry(card.getAttribute("data-entry-id"));
+      if(entry){
+        entry.rounds.push(makeFollowRound(entry));
+        scheduleSave();
+        renderAll();
+      }
+      return;
+    }
+    var delEntryBtn = e.target.closest('[data-action="delete-entry"]');
+    if(delEntryBtn){
+      var card2 = delEntryBtn.closest(".entry-card");
+      var id = card2.getAttribute("data-entry-id");
+      if(confirm("Delete this entry? This can't be undone.")){
+        state.entries = state.entries.filter(function(en){ return en.id !== id; });
+        scheduleSave();
+        renderAll();
+      }
+      return;
+    }
+    var delRoundBtn = e.target.closest('[data-action="delete-round"]');
+    if(delRoundBtn){
+      var panel = delRoundBtn.closest(".round-panel");
+      var entry3 = findEntry(panel.getAttribute("data-entry-id"));
+      var roundId = panel.getAttribute("data-round-id");
+      if(entry3){
+        entry3.rounds = entry3.rounds.filter(function(r){ return r.id !== roundId; });
+        // renumber follow-up rounds
+        var followIdx = 1;
+        entry3.rounds.forEach(function(r){
+          if(r.kind === "follow"){ followIdx++; r.n = followIdx; }
+        });
+        scheduleSave();
+        renderAll();
+      }
+      return;
+    }
+    var restampBtn = e.target.closest('[data-action="restamp"]');
+    if(restampBtn){
+      var panel2 = restampBtn.closest(".round-panel");
+      var entry4 = findEntry(panel2.getAttribute("data-entry-id"));
+      var round2 = entry4 && findRound(entry4, panel2.getAttribute("data-round-id"));
+      if(round2){
+        round2.dateTimeOut = nowStamp();
+        panel2.querySelector('[data-field="dateTimeOut"]').textContent = round2.dateTimeOut;
+        scheduleSave();
+      }
+      return;
+    }
+  });
+
+  entriesContainer.addEventListener("change", function(e){
+    var target = e.target;
+    var role = target.getAttribute("data-role");
+    if(!role) return;
+    var card = target.closest(".entry-card");
+    var entry = findEntry(card.getAttribute("data-entry-id"));
+    if(!entry) return;
+
+    if(role === "fromDept"){
+      entry.fromDept = target.value;
+      scheduleSave();
+      return;
+    }
+
+    var panel = target.closest(".round-panel");
+    if(!panel) return;
+    var round = findRound(entry, panel.getAttribute("data-round-id"));
+    if(!round) return;
+
+    if(role === "dept"){
+      round.dept = target.value;
+      if(target.value){
+        if(!round.dateTimeOut) round.dateTimeOut = nowStamp();
+      } else {
+        round.dateTimeOut = "";
+      }
+      scheduleSave();
+      renderAll();
+      return;
+    }
+    if(role === "from"){
+      round.from = target.value;
+      scheduleSave();
+      return;
+    }
+  });
+
+  entriesContainer.addEventListener("input", function(e){
+    var target = e.target;
+    var role = target.getAttribute("data-role");
+    if(!role) return;
+    var card = target.closest(".entry-card");
+    var entry = findEntry(card.getAttribute("data-entry-id"));
+    if(!entry) return;
+
+    if(role === "subject"){
+      entry.subject = target.value;
+      scheduleSave();
+      return;
+    }
+    if(role === "misdNo"){
+      entry.misdNo = target.value;
+      scheduleSave();
+      return;
+    }
+    var panel = target.closest(".round-panel");
+    if(!panel) return;
+    var round = findRound(entry, panel.getAttribute("data-round-id"));
+    if(!round) return;
+
+    if(role === "receivedBy"){ round.receivedBy = target.value; scheduleSave(); }
+    else if(role === "pdfLink"){ round.pdfLink = target.value; scheduleSave(); }
+    else if(role === "updates"){ round.updates = target.value; scheduleSave(); }
+  });
+
+  loadState();
+})();
+</script>
+</body>
+</html>
